@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lawkanut (လောကနတ်) — Live Weather</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #879bcd;
+      --surface: #131c31;
+      --surface-hover: #1b2642;
+      --border: #243252;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --warn: #f59e0b;
+      --danger: #f87171;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', 'Noto Sans Myanmar', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #162447 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 1.5rem 1rem 3rem;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    select, .pill-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.88rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    select:hover, .pill-btn:hover {
+      border-color: var(--accent);
+      background: var(--surface-hover);
+    }
+
+    .pill-group {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.2rem;
+    }
+
+    .pill-group button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .pill-group button.active {
+      background: var(--accent);
+      color: #0b1120;
+    }
+
+    .card {
+      background: rgba(19, 28, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      backdrop-filter: blur(8px);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .current-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .city-name {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .updated {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .temp-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin: 1.25rem 0 0.5rem;
+    }
+
+    .temp-value {
+      font-size: clamp(2.8rem, 7vw, 4rem);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .condition-text {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .feels-text {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.85rem;
+    }
+
+    .stat-box {
+      background: rgba(11, 17, 32, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .hourly-strip {
+      display: flex;
+      gap: 0.75rem;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .hour-card {
+      flex: 0 0 82px;
+      background: rgba(11, 17, 32, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 0.5rem;
+      text-align: center;
+    }
+
+    .hour-card.now {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .hour-time { font-size: 0.78rem; color: var(--muted); }
+    .hour-icon { margin: 0.45rem auto; width: 28px; height: 28px; }
+    .hour-temp { font-size: 0.98rem; font-weight: 600; }
+    .hour-pop { font-size: 0.72rem; color: var(--accent); margin-top: 0.2rem; }
+
+    .daily-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .day-row {
+      display: grid;
+      grid-template-columns: 110px 36px 1fr auto;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 0.75rem;
+      background: rgba(11, 17, 32, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .day-name { font-weight: 600; font-size: 0.92rem; }
+    .day-cond { color: var(--muted); font-size: 0.88rem; }
+    .day-temps { display: flex; align-items: center; gap: 0.6rem; font-size: 0.92rem; }
+    .temp-min { color: var(--muted); }
+    .temp-max { font-weight: 600; }
+
+    .status-banner {
+      display: none;
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .status-banner.error {
+      display: block;
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: var(--danger);
+    }
+
+    .loading-overlay {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 2rem;
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+
+    @media (max-width: 760px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .day-row { grid-template-columns: 90px 30px 1fr auto; gap: 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            <circle cx="12" cy="12" r="4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="appTitle">Lawkanut</h1>
+          <p id="appSubtitle">Live Myanmar Weather Dashboard</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <select id="citySelect" aria-label="Select city"></select>
+
+        <div class="pill-group" role="group" aria-label="Temperature unit">
+          <button type="button" id="unitC" class="active">°C</button>
+          <button type="button" id="unitF">°F</button>
+        </div>
+
+        <div class="pill-group" role="group" aria-label="Language">
+          <button type="button" id="langEn" class="active">EN</button>
+          <button type="button" id="langMy">မြန်မာ</button>
+        </div>
+
+        <button type="button" id="refreshBtn" class="pill-btn">↻ Refresh</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="status-banner" role="alert"></div>
+
+    <div id="loadingView" class="card loading-overlay">
+      Loading live weather data...
+    </div>
+
+    <main id="weatherContent" style="display: none;">
+      <div class="hero-grid">
+        <section class="card">
+          <div class="current-top">
+            <div>
+              <div class="city-name" id="cityName">Mandalay, Myanmar</div>
+              <div class="updated" id="updatedAt">—</div>
+            </div>
+            <div id="currentIcon" style="width: 56px; height: 56px;"></div>
+          </div>
+
+          <div class="temp-row">
+            <div class="temp-value" id="currentTemp">--°</div>
+            <div>
+              <div class="condition-text" id="currentCond">—</div>
+              <div class="feels-text" id="feelsLike">—</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card stats-grid">
+          <div class="stat-box">
+            <div class="stat-label" id="lblHumidity">Humidity</div>
+            <div class="stat-value" id="valHumidity">--%</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label" id="lblWind">Wind</div>
+            <div class="stat-value" id="valWind">-- km/h</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label" id="lblUv">UV Index</div>
+            <div class="stat-value" id="valUv">--</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label" id="lblRain">Rain Chance</div>
+            <div class="stat-value" id="valRain">--%</div>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" style="margin-bottom: 1.25rem;">
+        <div class="section-title">
+          <span id="lblHourly">Next 24 Hours</span>
+        </div>
+        <div class="hourly-strip" id="hourlyStrip"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <span id="lblDaily">7-Day Forecast</span>
+        </div>
+        <div class="daily-list" id="dailyList"></div>
+      </section>
+    </main>
+
+    <footer>
+      <span id="footerText">Data by Open-Meteo • Built with HTML, CSS & JavaScript by Khant Moe Khaing</span>
+    </footer>
+  </div>
+
+  <script>
+    const CITIES = [
+      { id: 'mandalay', en: 'Mandalay, Myanmar', my: 'မန္တလေး၊ မြန်မာ', lat: 21.975, lon: 96.0836 },
+      { id: 'yangon', en: 'Yangon, Myanmar', my: 'ရန်ကုန်၊ မြန်မာ', lat: 16.8661, lon: 96.1951 },
+      { id: 'naypyitaw', en: 'Nay Pyi Taw, Myanmar', my: 'နေပြည်တော်၊ မြန်မာ', lat: 19.7633, lon: 96.0785 },
+      { id: 'taunggyi', en: 'Taunggyi, Myanmar', my: 'တောင်ကြီး၊ မြန်မာ', lat: 20.7892, lon: 97.0378 },
+      { id: 'bagan', en: 'Bagan, Myanmar', my: 'ပုဂံ၊ မြန်မာ', lat: 21.1717, lon: 94.8585 }
+    ];
+
+    const I18N = {
+      en: {
+        title: 'Lawkanut',
+        subtitle: 'Live Myanmar Weather Dashboard',
+        refresh: '↻ Refresh',
+        loading: 'Loading live weather data...',
+        updated: 'Updated',
+        feels: 'Feels like',
+        humidity: 'Humidity',
+        wind: 'Wind',
+        uv: 'UV Index',
+        rain: 'Rain Chance',
+        hourly: 'Next 24 Hours',
+        daily: '7-Day Forecast',
+        now: 'Now',
+        today: 'Today',
+        error: 'Unable to fetch live weather data. Please check your connection and try again.',
+        footer: 'Data by Open-Meteo • Built with HTML, CSS & JavaScript by Khant Moe Khaing'
+      },
+      my: {
+        title: 'လောကနတ် (Lawkanut)',
+        subtitle: 'မြန်မာနိုင်ငံ တိုက်ရိုက်မိုးလေဝသ',
+        refresh: '↻ ပြန်စစ်ရန်',
+        loading: 'မိုးလေဝသ အချက်အလက်များ ရယူနေပါသည်...',
+        updated: 'နောက်ဆုံးရယူချိန်',
+        feels: 'ခံစားရသောအပူချိန်',
+        humidity: 'စိုထိုင်းဆ',
+        wind: 'လေတိုက်နှုန်း',
+        uv: 'ခရမ်းလွန်ရောင်ခြည် (UV)',
+        rain: 'မိုးရွာရန်အလားအလာ',
+        hourly: 'နောက် ၂၄ နာရီ ခန့်မှန်းချက်',
+        daily: '၇ ရက်စာ ခန့်မှန်းချက်',
+        now: 'ယခု',
+        today: 'ယနေ့',
+        error: 'မိုးလေဝသ အချက်အလက်များ မရယူနိုင်ပါ။ အင်တာနက်လိုင်းကို စစ်ဆေးပြီး ပြန်လည်ကြိုးစားပါ။',
+        footer: 'Open-Meteo ဒေတာ • Khant Moe Khaing မှ HTML, CSS & JS ဖြင့် ဖန်တီးသည်'
+      }
+    };
+
+    const WMO = {
+      0: { en: 'Clear sky', my: 'မိုးကောင်းကင်ကြည်လင်', icon: 'sun' },
+      1: { en: 'Mainly clear', my: 'အများအားဖြင့်ကြည်လင်', icon: 'sun' },
+      2: { en: 'Partly cloudy', my: 'တိမ်အနည်းငယ်', icon: 'partly' },
+      3: { en: 'Overcast', my: 'တိမ်ထူထပ်', icon: 'cloud' },
+      45: { en: 'Foggy', my: 'မြူဆိုင်း', icon: 'fog' },
+      48: { en: 'Depositing rime fog', my: 'နှင်းမြူထူ', icon: 'fog' },
+      51: { en: 'Light drizzle', my: 'မိုးဖွဲဖွဲ', icon: 'rain' },
+      53: { en: 'Moderate drizzle', my: 'မိုးစွေ', icon: 'rain' },
+      55: { en: 'Dense drizzle', my: 'မိုးဖွဲထူ', icon: 'rain' },
+      61: { en: 'Light rain', my: 'မိုးအနည်းငယ်ရွာ', icon: 'rain' },
+      63: { en: 'Moderate rain', my: 'မိုးအသင့်အတင့်ရွာ', icon: 'rain' },
+      65: { en: 'Heavy rain', my: 'မိုးသည်းထန်စွာရွာ', icon: 'rain' },
+      80: { en: 'Rain showers', my: 'မိုးတစ်ပြိုက်ရွာ', icon: 'rain' },
+      81: { en: 'Heavy showers', my: 'မိုးသည်းတစ်ပြိုက်ရွာ', icon: 'rain' },
+      95: { en: 'Thunderstorm', my: 'မိုးကြိုးမုန်တိုင်း', icon: 'storm' }
+    };
+
+    function getSvgIcon(type) {
+      const icons = {
+        sun: '<svg viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+        partly: '<svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2M4.93 4.93l1.41 1.41M2 12h2" stroke="#facc15"/><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>',
+        cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>',
+        fog: '<svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h16M4 18h12M6 10h12"/></svg>',
+        rain: '<svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 15H9a6 6 0 1 1 5.71-7.7h2.79a3.5 3.5 0 1 1 0 7Z" stroke="#cbd5e1"/><path d="M8 19l-1 3M12 19l-1 3M16 19l-1 3"/></svg>',
+        storm: '<svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 14H9a6 6 0 1 1 5.71-7.7h2.79a3.5 3.5 0 1 1 0 7Z" stroke="#cbd5e1"/><path d="M13 14l-3 5h4l-2 4"/></svg>'
+      };
+      return icons[type] || icons.cloud;
+    }
+
+    let state = {
+      lang: 'en',
+      unit: 'C',
+      cityId: 'mandalay',
+      data: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function formatTemp(c) {
+      const val = state.unit === 'F' ? (c * 9) / 5 + 32 : c;
+      return `${Math.round(val)}°`;
+    }
+
+    function populateCities() {
+      const sel = $('citySelect');
+      sel.innerHTML = CITIES.map(
+        (c) => `<option value="${c.id}" ${c.id === state.cityId ? 'selected' : ''}>${c[state.lang]}</option>`
+      ).join('');
+    }
+
+    function getWmo(code) {
+      return WMO[code] || { en: 'Cloudy', my: 'တိမ်ဖုံး', icon: 'cloud' };
+    }
+
+    function render() {
+      const t = I18N[state.lang];
+      const city = CITIES.find((c) => c.id === state.cityId) || CITIES[0];
+
+      document.documentElement.lang = state.lang;
+      $('appTitle').textContent = t.title;
+      $('appSubtitle').textContent = t.subtitle;
+      $('refreshBtn').textContent = t.refresh;
+      $('loadingView').textContent = t.loading;
+      $('lblHumidity').textContent = t.humidity;
+      $('lblWind').textContent = t.wind;
+      $('lblUv').textContent = t.uv;
+      $('lblRain').textContent = t.rain;
+      $('lblHourly').textContent = t.hourly;
+      $('lblDaily').textContent = t.daily;
+      $('footerText').textContent = t.footer;
+
+      $('langEn').classList.toggle('active', state.lang === 'en');
+      $('langMy').classList.toggle('active', state.lang === 'my');
+      $('unitC').classList.toggle('active', state.unit === 'C');
+      $('unitF').classList.toggle('active', state.unit === 'F');
+
+      populateCities();
+
+      if (!state.data) return;
+
+      const { current, hourly, daily } = state.data;
+      const cond = getWmo(current.weather_code);
+
+      $('cityName').textContent = city[state.lang];
+      $('updatedAt').textContent = `${t.updated}: ${new Date().toLocaleTimeString(state.lang === 'my' ? 'my-MM' : 'en-US', { hour: '2-digit', minute: '2-digit' })}`;
+      $('currentIcon').innerHTML = getSvgIcon(cond.icon);
+      $('currentTemp').textContent = formatTemp(current.temperature_2m);
+      $('currentCond').textContent = cond[state.lang];
+      $('feelsLike').textContent = `${t.feels}: ${formatTemp(current.apparent_temperature)}`;
+
+      $('valHumidity').textContent = `${Math.round(current.relative_humidity_2m)}%`;
+      $('valWind').textContent = `${Math.round(current.wind_speed_10m)} km/h`;
+      $('valUv').textContent = current.uv_index != null ? Number(current.uv_index).toFixed(1) : '--';
+      $('valRain').textContent = `${daily.precipitation_probability_max[0] ?? 0}%`;
+
+      // Next 24 hours
+      const nowIso = current.time.slice(0, 13);
+      let startIdx = hourly.time.findIndex((time) => time.startsWith(nowIso));
+      if (startIdx < 0) startIdx = 0;
+
+      const hourItems = [];
+      for (let i = startIdx; i < Math.min(startIdx + 24, hourly.time.length); i++) {
+        const dt = new Date(hourly.time[i]);
+        const label = i === startIdx ? t.now : dt.toLocaleTimeString('en-US', { hour: 'numeric', hour12: true });
+        const hc = getWmo(hourly.weather_code[i]);
+        const pop = hourly.precipitation_probability[i] ?? 0;
+        hourItems.push(`
+          <div class="hour-card ${i === startIdx ? 'now' : ''}">
+            <div class="hour-time">${label}</div>
+            <div class="hour-icon">${getSvgIcon(hc.icon)}</div>
+            <div class="hour-temp">${formatTemp(hourly.temperature_2m[i])}</div>
+            <div class="hour-pop">${pop > 0 ? `${pop}%` : ''}</div>
+          </div>
+        `);
+      }
+      $('hourlyStrip').innerHTML = hourItems.join('');
+
+      // 7-Day forecast
+      const dayItems = daily.time.map((dateStr, idx) => {
+        const dt = new Date(`${dateStr}T00:00:00`);
+        const dayName = idx === 0
+          ? t.today
+          : dt.toLocaleDateString(state.lang === 'my' ? 'my-MM' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        const dc = getWmo(daily.weather_code[idx]);
+        return `
+          <div class="day-row">
+            <div class="day-name">${dayName}</div>
+            <div style="width: 28px; height: 28px;">${getSvgIcon(dc.icon)}</div>
+            <div class="day-cond">${dc[state.lang]}</div>
+            <div class="day-temps">
+              <span class="temp-min">${formatTemp(daily.temperature_2m_min[idx])}</span>
+              <span class="temp-max">${formatTemp(daily.temperature_2m_max[idx])}</span>
+            </div>
+          </div>
+        `;
+      });
+      $('dailyList').innerHTML = dayItems.join('');
+    }
+
+    async function loadWeather() {
+      const city = CITIES.find((c) => c.id === state.cityId) || CITIES[0];
+      $('errorBanner').className = 'status-banner';
+      $('errorBanner').textContent = '';
+      $('loadingView').style.display = 'block';
+      $('weatherContent').style.display = 'none';
+
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}` +
+        `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,uv_index` +
+        `&hourly=temperature_2m,precipitation_probability,weather_code` +
+        `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
+        `&timezone=Asia%2FYangon&forecast_days=7`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        state.data = await res.json();
+        $('loadingView').style.display = 'none';
+        $('weatherContent').style.display = 'block';
+        render();
+      } catch (err) {
+        $('loadingView').style.display = 'none';
+        $('errorBanner').textContent = I18N[state.lang].error;
+        $('errorBanner').className = 'status-banner error';
+      }
+    }
+
+    $('citySelect').addEventListener('change', (e) => {
+      state.cityId = e.target.value;
+      loadWeather();
+    });
+
+    $('unitC').addEventListener('click', () => { state.unit = 'C'; render(); });
+    $('unitF').addEventListener('click', () => { state.unit = 'F'; render(); });
+    $('langEn').addEventListener('click', () => { state.lang = 'en'; render(); });
+    $('langMy').addEventListener('click', () => { state.lang = 'my'; render(); });
+    $('refreshBtn').addEventListener('click', loadWeather);
+
+    render();
+    loadWeather();
+  </script>
+</body>
+</html>
